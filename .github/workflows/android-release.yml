@@ -1,0 +1,75 @@
+name: Android Release Build
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Semantic version (e.g. 3.2.0)"
+        required: true
+      version_code:
+        description: "Monotonic integer versionCode"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Resolve version metadata
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VER_NAME="${{ github.event.inputs.version_name }}"
+            VER_CODE="${{ github.event.inputs.version_code }}"
+            TAG="v${VER_NAME}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            VER_NAME="${TAG#v}"
+            VER_CODE=$(echo "$VER_NAME" | awk -F. '{ printf "%d", ($1 * 10000) + ($2 * 100) + $3 }')
+          fi
+          echo "version_name=${VER_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VER_CODE}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit tests & build APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew testDebugUnitTest assembleDebug \
+            -PAPP_VERSION_NAME="${{ steps.version.outputs.version_name }}" \
+            -PAPP_VERSION_CODE="${{ steps.version.outputs.version_code }}" \
+            -PGITHUB_REPO="${{ github.repository }}"
+
+      - name: Prepare release asset & SHA-256
+        id: asset
+        run: |
+          APK_NAME="ScreenLingua-v${{ steps.version.outputs.version_name }}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "${APK_NAME}"
+          SHA=$(sha256sum "${APK_NAME}" | awk '{print $1}')
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "sha256=${SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: ScreenLingua v${{ steps.version.outputs.version_name }}
+          body: |
+            Automated build of ScreenLingua v${{ steps.version.outputs.version_name }}.
+
+            SHA-256: `${{ steps.asset.outputs.sha256 }}`
+          files: ${{ steps.asset.outputs.apk_name }}

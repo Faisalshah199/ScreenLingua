@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ScreenLingua</string>
+    <string name="accessibility_service_label">ScreenLingua Screen Reader</string>
+    <string name="accessibility_service_description">Reads on-screen text and exact element positions so ScreenLingua can translate text in place completely offline on your device. No screen data ever leaves your phone.</string>
+
+    <string name="notification_channel_name">Floating Translator</string>
+    <string name="notification_channel_description">Keeps the ScreenLingua floating bubble active and lets you control translation from the notification shade.</string>
+    <string name="notification_title_active">ScreenLingua is active</string>
+    <string name="notification_title_paused">ScreenLingua is paused</string>
+    <string name="notification_text_target">Target language: %1$s</string>
+    <string name="notification_text_translated">Showing translation (%1$d blocks) • Tap bubble to restore</string>
+
+    <string name="action_translate">Translate</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_stop">Stop</string>
+</resources>
